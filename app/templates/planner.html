@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Meal Planner · NutriVision AI{% endblock %}
+{% block content %}
+<header class="page-header"><div><h1>Meal Planner</h1></div><div class="header-actions"><div class="segments planner-switch" id="planner-view"><button data-view="daily">Daily</button><button class="active" data-view="weekly">Weekly</button><button data-view="monthly">Monthly</button></div><button class="btn btn-primary" id="suggest-plan"><i data-lucide="sparkles"></i><span>Suggest Plan with Gemini AI</span></button></div></header>
+<section class="card summary-strip"><div><small>Weekly Plan Budget</small><b><span id="weekly-budget" style="font-size:15px;color:inherit">—</span> <span>kcal</span></b></div><i></i><div><small>Planned so far</small><b><span id="planned-total" style="font-size:15px;color:inherit">—</span> <span>kcal</span></b></div><div class="date-nav"><button id="prev-period" aria-label="Previous period">‹</button><strong id="date-range">Loading…</strong><button id="next-period" aria-label="Next period">›</button></div></section>
+<section class="week-board" id="week-board"></section>
+<section class="card" id="daily-board" hidden></section>
+<section class="card" id="monthly-board" hidden><div class="calendar-month" id="calendar-month"></div></section>
+<section class="card month-preview"><div><h2>Monthly Adherence Preview</h2><p id="preview-month">Current month</p></div><div class="calendar-mini" id="calendar-mini"></div><div class="legend"><span><i class="good"></i>On target</span><span><i class="warn"></i>Near limit</span><span><i class="bad"></i>Over limit</span></div></section>
+<dialog class="confirm-dialog" id="copy-day-dialog"><form method="dialog" class="modal" id="copy-day-form"><div class="eval-icon green"><i data-lucide="copy"></i></div><h2>Copy Day Plan</h2><p>Copy all planned meals to another date. Existing plans on the target date will be replaced.</p><div class="modal-form"><label>Source date<input class="field-control" name="source_date" type="date" readonly></label><label>Target date<input class="field-control" name="target_date" type="date" required></label></div><div><button class="btn btn-outline" value="cancel">Cancel</button><button class="btn btn-primary" id="copy-day-submit" value="default">Copy Plan</button></div></form></dialog>
+{% endblock %}
+{% block scripts %}<script src="/static/js/planner.js?v=20261204-2"></script>{% endblock %}

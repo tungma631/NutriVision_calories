@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Scan Meal · NutriVision AI{% endblock %}
+{% block content %}
+<header class="page-header"><div><h1>AI Food Calorie Estimator</h1><p>Upload a meal photo and adjust portions for accurate nutrition tracking</p></div></header>
+<div class="scan-grid">
+  <section class="card upload-card">
+    <div class="image-upload" id="drop-zone"><input class="file-input" id="meal-photo" type="file" accept="image/jpeg,image/png,image/webp"><div class="drop-empty" id="drop-empty"><div><i data-lucide="image-up" style="width:34px;height:34px"></i><b>Drop your meal photo here</b><span>JPG, PNG or WEBP · max 5 MB</span></div></div><img id="photo-preview" alt="Meal preview" hidden><div class="photo-shade" hidden></div><span class="badge" id="image-ready" hidden><span class="dot"></span> Image ready</span><button class="replace" id="replace-photo" type="button"><i data-lucide="camera"></i><span id="photo-button-label">Choose Photo</span></button></div>
+    <div class="form-grid"><label>Meal Type<select class="field-control" id="meal-type"><option value="breakfast">Breakfast</option><option value="lunch" selected>Lunch</option><option value="dinner">Dinner</option><option value="snack">Snack</option></select></label><label>Date<input class="field-control" id="meal-date" type="date" value="{{ today.isoformat() }}"></label></div>
+    <label>Portion Hint <em>Optional</em><input id="portion-hint" placeholder="e.g., 1 bowl of rice, 150g chicken breast"></label>
+    <button class="btn btn-primary" id="analyze-button" disabled><i data-lucide="sparkles"></i><span>Analyze with Gemini AI</span></button>
+    <div class="steps" id="analysis-steps"><div class="step"><span><i data-lucide="check"></i></span><div><small>1. WAITING</small><b>Image Uploaded</b></div><i></i></div><div class="step"><span><i data-lucide="scan-search"></i></span><div><small>2. WAITING</small><b>AI Detected Foods</b></div><i></i></div><div class="step"><span><i data-lucide="database"></i></span><div><small>3. WAITING</small><b>Matched Nutrition DB</b></div></div></div>
+  </section>
+  <section class="card detected-card">
+    <div class="card-head"><div><h2>Detected Food Items <span id="food-count">(0)</span></h2><p>Review portions before saving your meal</p></div><button class="btn btn-outline" id="add-food"><i data-lucide="plus"></i><span>Add Item</span></button></div>
+    <div class="food-stack" id="food-stack"></div>
+    <datalist id="food-reference-options"></datalist>
+    <div class="summary-bar"><div><span>Total Estimated</span><strong id="total-kcal">0 kcal</strong><small id="total-macros">P: 0g &nbsp;|&nbsp; C: 0g &nbsp;|&nbsp; F: 0g</small></div><button class="btn btn-primary" id="save-meal" disabled><i data-lucide="check"></i><span>Confirm &amp; Save Meal</span></button></div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/scan.js?v=20261204-2"></script>{% endblock %}

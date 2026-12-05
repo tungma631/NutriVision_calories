@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Meal History · NutriVision AI{% endblock %}
+{% block content %}
+<header class="page-header"><div><h1>Meal History</h1><p>Review, edit, or export your nutrition records</p></div><div class="header-actions"><a class="btn btn-outline" href="/api/meals/export"><i data-lucide="download"></i><span>Export CSV</span></a></div></header>
+<section class="card filter-bar" id="history-filters">
+  <div class="search-input"><i data-lucide="search"></i><input id="history-search" placeholder="Search by food name (e.g., Pho, Chicken)…"></div>
+  <label><span>From</span><div><input id="start-date" type="date"></div></label><label><span>To</span><div><input id="end-date" type="date" value="{{ today.isoformat() }}"></div></label>
+  <div class="filter-select"><select id="meal-type-filter" aria-label="Meal type"><option value="">All Meal Types</option><option value="breakfast">Breakfast</option><option value="lunch">Lunch</option><option value="dinner">Dinner</option><option value="snack">Snack</option></select></div>
+  <div class="filter-select"><select id="source-filter" aria-label="Nutrition source"><option value="">All Sources</option><option value="DB_MATCH">DB Match</option><option value="AI_FALLBACK">AI Fallback</option></select></div><button class="reset" id="reset-filters">Reset</button>
+</section>
+<section class="card table-card"><div class="table-meta"><strong id="history-count">0 meal records</strong><span id="history-range"></span></div><div class="table-scroll"><div class="history-table"><div class="tr th"><span>Meal</span><span>Food Items</span><span>Nutrition Source</span><span>Macros</span><span>Calories</span><span></span></div><div id="history-rows"></div></div></div><div class="pagination"><span id="history-showing">Showing 0 records</span><div><button disabled>‹</button><button class="active">1</button><button disabled>›</button></div></div></section>
+<dialog class="confirm-dialog" id="detail-dialog"><div class="modal"><div class="eval-icon blue"><i data-lucide="utensils"></i></div><h2 id="detail-title">Meal details</h2><div id="detail-content"></div><div><button class="btn btn-outline" id="detail-close">Cancel</button><button class="btn btn-primary" id="detail-save">Save Changes</button></div></div></dialog>
+{% endblock %}
+{% block scripts %}<script src="/static/js/history.js?v=20261204-2"></script>{% endblock %}

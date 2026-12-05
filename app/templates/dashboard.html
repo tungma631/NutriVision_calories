@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · NutriVision AI{% endblock %}
+{% block head %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>{% endblock %}
+{% block content %}
+<header class="page-header"><div><h1>Nutrition Overview</h1><p id="dashboard-date" data-date="{{ today.isoformat() }}">{{ today.strftime('%A, %b %d, %Y') }}</p></div><div class="header-actions"><a class="btn btn-primary" href="/scan"><i data-lucide="camera"></i><span>Scan New Meal</span></a></div></header>
+<div class="kpi-grid">
+  <section class="card kpi"><div class="card-label">Today's Intake</div><div class="ring-wrap"><svg viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="49"/><circle id="intake-ring" class="ring-fill" cx="60" cy="60" r="49"/></svg><div class="ring-center"><strong id="today-consumed">—</strong><span id="today-target">/ — kcal</span></div></div></section>
+  <section class="card kpi"><div class="card-label">Macros Breakdown</div><div class="macro-stack" id="macro-stack"></div></section>
+  <section class="card kpi budget"><div class="card-label">Remaining Budget</div><strong><span id="remaining-kcal">—</span> <small>kcal</small></strong><span class="badge" id="budget-badge">On Track</span><p>Recommended for dinner</p><div class="budget-icon"><i data-lucide="sparkles"></i></div></section>
+  <section class="card kpi streak"><div class="card-label">Adherence Streak</div><div class="flame"><i data-lucide="flame"></i></div><strong><span id="streak-value">0</span> Days</strong><p>Within ±10% of daily goal</p><div class="day-dots" id="day-dots"></div></section>
+</div>
+<section class="card analytics"><div class="card-head"><div><h2>Calorie Progress</h2><p>Your intake compared to target</p></div><div class="segments" id="chart-period"><button data-period="day">Day</button><button class="active" data-period="week">Week</button><button data-period="month">Month</button></div></div><div class="chart"><canvas id="calorie-chart"></canvas></div></section>
+<div class="dashboard-bottom">
+  <section class="card meal-list"><div class="card-head"><div><h2>Today's Logged Meals</h2><p id="meal-summary">Loading meals…</p></div><a class="text-btn" href="/history">View history <i data-lucide="chevron-right"></i></a></div><div id="today-meals"></div></section>
+  <section class="card weight-card"><div class="card-head"><div><h2>Weight Trend</h2><p>Last 4 weeks</p></div><button class="btn btn-outline" id="log-weight"><i data-lucide="plus"></i><span>Log Weight</span></button></div><div class="weight-now"><strong><span id="weight-now">—</span> <small>kg</small></strong><span id="weight-change">—</span></div><svg class="line-chart" id="weight-spark" viewBox="0 0 420 140" preserveAspectRatio="none"></svg><div class="week-labels" id="weight-labels"></div></section>
+</div>
+<dialog class="confirm-dialog" id="weight-dialog"><form method="dialog" class="modal"><div class="eval-icon green"><i data-lucide="scale"></i></div><h2>Log Today's Weight</h2><div class="modal-form"><label>Weight (kg)<input class="field-control" id="weight-input" type="number" min="25" max="300" step="0.1" required></label></div><div><button class="btn btn-outline" value="cancel">Cancel</button><button class="btn btn-primary" id="save-weight" value="default">Save Weight</button></div></form></dialog>
+{% endblock %}
+{% block scripts %}<script src="/static/js/dashboard.js?v=20261204-2"></script>{% endblock %}

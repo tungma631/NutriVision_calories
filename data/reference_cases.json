@@ -1,0 +1,12 @@
+[
+  {"case_name":"Steamed White Rice","portion_grams":150,"reference_kcal":195,"expected_food_name":"Steamed White Rice"},
+  {"case_name":"Boiled Eggs (2 pcs)","portion_grams":100,"reference_kcal":155,"expected_food_name":"Boiled Egg"},
+  {"case_name":"Beef Pho Bowl","portion_grams":520,"reference_kcal":610,"expected_food_name":"Beef Pho"},
+  {"case_name":"Grilled Chicken Breast","portion_grams":180,"reference_kcal":297,"expected_food_name":"Grilled Chicken Breast"},
+  {"case_name":"Avocado Toast","portion_grams":210,"reference_kcal":385,"expected_food_name":"Avocado Toast"},
+  {"case_name":"Rolled Oats","portion_grams":60,"reference_kcal":233,"expected_food_name":"Rolled Oats"},
+  {"case_name":"Salmon Fillet","portion_grams":170,"reference_kcal":354,"expected_food_name":"Salmon"},
+  {"case_name":"Greek Yogurt","portion_grams":170,"reference_kcal":165,"expected_food_name":"Greek Yogurt"},
+  {"case_name":"Banana","portion_grams":118,"reference_kcal":105,"expected_food_name":"Banana"},
+  {"case_name":"Steamed Broccoli","portion_grams":100,"reference_kcal":35,"expected_food_name":"Steamed Broccoli"}
+]
