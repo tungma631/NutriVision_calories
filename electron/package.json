@@ -1,0 +1,48 @@
+{
+  "name": "nutrivision-electron",
+  "version": "1.0.0",
+  "description": "NutriVision AI desktop application",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.nutrivision.desktop",
+    "productName": "NutriVision AI",
+    "asar": true,
+    "directories": {
+      "output": "../dist-electron",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "loading.html",
+      "build/icon.ico"
+    ],
+    "extraResources": [
+      {
+        "from": "../dist/NutriVision_Portable.exe",
+        "to": "backend/NutriVision_Backend.exe"
+      }
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "NutriVision_Electron_Portable_${version}.${ext}",
+      "requestExecutionLevel": "user"
+    }
+  }
+}

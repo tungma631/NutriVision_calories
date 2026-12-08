@@ -48,7 +48,8 @@ PLAN_NAMES = [
 
 
 def seed_database(db: Session):
-    seed_path = __import__("pathlib").Path(__file__).resolve().parent.parent / "data" / "nutrition_seed.json"
+    from .config import settings
+    seed_path = settings.ROOT_DIR / "data" / "nutrition_seed.json"
     existing_foods = {name.lower() for name in db.scalars(select(NutritionReference.food_name)).all()}
     if seed_path.exists():
         for item in json.loads(seed_path.read_text(encoding="utf-8")):
@@ -66,7 +67,6 @@ def seed_database(db: Session):
             expected = "Boiled Egg" if "Egg" in name else "Beef Pho" if "Pho" in name else "Salmon" if "Salmon" in name else name
             db.add(ReferenceCase(id=i, case_name=name, description=f"REF-{i:02d} verified reference", portion_grams=grams, reference_kcal=kcal, expected_food_name=expected))
     if not db.get(AppSetting, "demo_mode"):
-        from .config import settings
         db.add(AppSetting(key="demo_mode", value=str(settings.demo_mode_default).lower()))
     db.commit()
 

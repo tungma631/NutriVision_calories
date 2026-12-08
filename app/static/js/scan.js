@@ -39,8 +39,9 @@
     const requestLanguage = document.documentElement.lang.toLowerCase().startsWith('vi') ? 'vi' : 'en';
     const form = new FormData(); form.append('file', selectedFile); form.append('portion_hint', document.querySelector('#portion-hint').value); form.append('meal_type', document.querySelector('#meal-type').value); form.append('meal_date', document.querySelector('#meal-date').value); form.append('demo_mode', document.body.dataset.demoMode); form.append('language', requestLanguage);
     try {
-      const result = await app.api('/api/meals/analyze', {method: 'POST', body: form}); foods = result.items; imagePath = result.image_path; setSteps(3, true); render();
-      app.toast(result.demo_mode ? 'Meal analyzed with deterministic Demo Mode.' : 'Meal analyzed with Gemini AI.');
+      const result = await app.api('/api/meals/analyze', {method: 'POST', body: form, timeoutMs: 60000}); foods = result.items; imagePath = result.image_path; setSteps(3, true); render();
+      if (result.fallback_reason) app.toast(`${result.fallback_reason} Demo fallback was used.`, 'error');
+      else app.toast(result.demo_mode ? 'Meal analyzed with deterministic Demo Mode.' : 'Meal analyzed with Gemini AI.');
     } catch (error) { app.toast(error.message, 'error'); setSteps(0, true); }
     finally { clearTimeout(timer1); clearTimeout(timer2); app.loading(analyzeButton, false); }
   });

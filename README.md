@@ -1,6 +1,6 @@
 # NutriVision AI
 
-NutriVision AI is a build-free FastAPI/Jinja2 application for estimating meal calories from images, adjusting portions, planning meals, tracking progress, and evaluating nutrition-estimation accuracy. The approved Figma Make interface has been ported to semantic HTML, CSS, and Vanilla JavaScript; Node.js is not used.
+NutriVision AI is a FastAPI/Jinja2 application for estimating meal calories from images, adjusting portions, planning meals, tracking progress, and evaluating nutrition-estimation accuracy. The interface uses semantic HTML, CSS, and Vanilla JavaScript with no frontend compilation step. Source mode runs in a browser; the submitted desktop edition uses Electron as a native Windows shell around the local Python backend.
 
 ## Quick start (Python 3.11+)
 
@@ -15,9 +15,15 @@ uvicorn app.main:app --reload
 
 Open `http://127.0.0.1:8000`. SQLite data is stored in `data/nutrivision.db` and persists across restarts.
 
+## Accounts and data privacy
+
+Open `/register` to create an account with a unique email address and a password of at least eight characters. Returning users sign in at `/login`, and the sidebar provides a **Log out** action. Passwords are stored as salted PBKDF2-HMAC-SHA256 hashes; signed HttpOnly session cookies identify the current account. Profiles, meals, meal plans, weight logs, dashboards, history, and CSV exports are isolated by account. When an existing pre-authentication database is upgraded, the first registered account claims its legacy demo data.
+
+For deployment, set a long random `SESSION_SECRET` in `.env`; when the site is served over HTTPS, also set `SESSION_HTTPS_ONLY=true`.
+
 ## Gemini and Demo Mode
 
-Set `GEMINI_API_KEY` in `.env` to use Gemini. `GEMINI_MODEL` defaults to `gemini-3.8-flash` and can be changed without editing Python. With `DEMO_MODE=true`, or whenever the API key/model is unavailable, image analysis uses deterministic sample detection and never fails solely because Gemini is unavailable. The sidebar toggle persists this mode in SQLite.
+Set `GEMINI_API_KEY` in `.env` to use Gemini. `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite` for reliable low-latency image analysis and can be changed without editing Python. With `DEMO_MODE=true`, or whenever the API key/model is unavailable, image analysis uses deterministic sample detection and never fails solely because Gemini is unavailable. The sidebar toggle persists this mode in SQLite.
 
 ## Tests
 
@@ -25,19 +31,63 @@ Set `GEMINI_API_KEY` in `.env` to use Gemini. `GEMINI_MODEL` defaults to `gemini
 pytest -q
 ```
 
+## Build Windows portable EXE
+
+Install the build tool once and run the packaging script:
+
+```powershell
+.venv\Scripts\python.exe -m pip install pyinstaller==6.11.1
+powershell -ExecutionPolicy Bypass -File scripts\build_portable.ps1
+```
+
+The result is `dist\NutriVision_Portable.exe`. It requires no Python installation. On first launch it creates a `NutriVision_Data` folder next to the EXE for the SQLite database and uploaded images, starts a local web server, and opens the default browser. Keep the console window open while using the application.
+
+## Build the Electron desktop portable
+
+Install Node.js 24.x and ensure PyInstaller is available in `.venv`, then run:
+
+```powershell
+.venv\Scripts\python.exe -m pip install pyinstaller==6.11.1
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build_electron.ps1
+```
+
+The script first builds the self-contained Python backend, then runs the pinned Electron/electron-builder toolchain from `electron/package.json`. The output is:
+
+```text
+dist-electron\NutriVision_Electron_Portable_1.0.0.exe
+```
+
+The target Windows 10/11 x64 computer does not need Python, Node.js, or a separate browser. Writable runtime data is stored under `%APPDATA%\nutrivision-electron\NutriVision_Data`; only live Gemini requests require Internet access.
+
+After signing in, open **AI Settings** in the sidebar to add a Gemini API key and choose the model. The key is encrypted locally for the current Windows user and is never returned in full by the API. Demo Mode cannot be disabled until a key is configured. Interface icons and charts are bundled locally, so only live Gemini analysis requires Internet access.
+
 The suite covers TDEE calculation, boundary validation, image validation, DB-matched calorie calculation, meal persistence, CSV export, profile validation, and benchmark evaluation.
 
 ## Architecture
 
 - `app/routers/`: HTML and JSON routes for meals, planner, profile, and evaluation
+- `app/routers/auth.py`: registration, sign-in, sign-out, and legacy-data ownership
+- `app/auth.py`: password hashing and authenticated-user dependencies
 - `app/services/`: Gemini fallback, deterministic nutrition math, benchmark, and CSV export
 - `app/templates/`: shared sidebar shell plus five Jinja pages
 - `app/static/`: pure CSS/JS, Figma assets, and compressed uploaded images
+- `electron/`: secure desktop shell and pinned Electron packaging metadata
 - `scripts/init_db.py`: idempotent schema creation and demo seed data
+- `scripts/build_portable.ps1`: self-contained Python backend build
+- `scripts/build_electron.ps1`: final one-file Electron portable build
+- `portable_launcher.py`: loopback Uvicorn launcher used by packaged builds
 
 All nutrition calculations are performed server-side from per-100g reference values. Client-side calculations provide immediate portion feedback and are revalidated when saved.
 
 ## Luồng chức năng chi tiết
+
+### 0. Đăng ký, đăng nhập và phân quyền dữ liệu
+
+- Người dùng tạo tài khoản bằng tên, email duy nhất và mật khẩu tối thiểu 8 ký tự, sau đó đăng nhập bằng session cookie đã ký.
+- Mật khẩu không được lưu trực tiếp mà được băm bằng PBKDF2-HMAC-SHA256 với salt ngẫu nhiên và 310.000 vòng lặp.
+- Các trang cá nhân yêu cầu đăng nhập; API trả HTTP 401 nếu chưa xác thực.
+- Hồ sơ, bữa ăn, kế hoạch, cân nặng, dashboard, lịch sử và file CSV đều được lọc theo tài khoản hiện tại.
+- Khi nâng cấp database cũ, tài khoản đăng ký đầu tiên nhận các bản ghi demo/legacy chưa có chủ sở hữu.
 
 ### 1. Quét và ước tính bữa ăn
 

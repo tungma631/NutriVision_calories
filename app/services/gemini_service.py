@@ -1,10 +1,12 @@
 import json
+import socket
 import time
 from datetime import date, timedelta
 
 from sqlalchemy.orm import Session
 
 from ..config import settings
+from .ai_settings_service import resolve_ai_credentials
 from .nutrition_service import calculate_item, find_reference
 
 DEMO_ITEMS = [
@@ -34,13 +36,31 @@ VIETNAMESE_FOOD_NAMES = {
     "Tuna": "Cá ngừ",
 }
 
+AI_REQUEST_TIMEOUT_MS = 45_000
 
-def _generate_with_retry(client, contents, config):
+
+def _friendly_ai_error(exc: Exception) -> str:
+    message = str(exc)
+    upper = message.upper()
+    if "API_KEY_INVALID" in upper or "API KEY NOT VALID" in upper or "INVALID_ARGUMENT" in upper:
+        return "The Gemini API key is invalid. Open AI Settings and enter a valid key."
+    if "PERMISSION_DENIED" in upper or "403" in message:
+        return "The API key does not have permission to use this Gemini model."
+    if "RESOURCE_EXHAUSTED" in upper or "429" in message:
+        return "Gemini quota is exhausted or rate-limited. Please try again later."
+    if "UNAVAILABLE" in upper or "503" in message:
+        return "Gemini is temporarily overloaded. Please try again later."
+    if "TIMEOUT" in upper or "TIMED OUT" in upper or isinstance(exc, (TimeoutError, socket.timeout)):
+        return "Gemini did not respond before the timeout. Check the Internet connection or choose a faster model."
+    return f"Gemini request failed ({type(exc).__name__}). Check the API key, model, and Internet connection."
+
+
+def _generate_with_retry(client, model, contents, config):
     """Retry short-lived capacity/rate failures, then let the caller use offline fallback."""
     last_error = None
     for attempt in range(3):
         try:
-            return client.models.generate_content(model=settings.gemini_model, contents=contents, config=config)
+            return client.models.generate_content(model=model, contents=contents, config=config)
         except Exception as exc:
             last_error = exc
             message = str(exc)
@@ -60,14 +80,36 @@ def _demo_detection(hint: str):
     return DEMO_ITEMS
 
 
-def analyze_image(db: Session, image_bytes: bytes, mime_type: str, hint: str, force_demo: bool, language: str = "en"):
+def test_ai_connection(db: Session, user_id: int) -> tuple[bool, str]:
+    api_key, model = resolve_ai_credentials(db, user_id)
+    if not api_key:
+        return False, "No Gemini API key is configured."
+    try:
+        from google import genai
+        from google.genai import types
+        client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=15_000))
+        client.models.generate_content(
+            model=model,
+            contents="Reply with OK.",
+            config=types.GenerateContentConfig(max_output_tokens=8),
+        )
+        return True, f"Connected to {model}."
+    except Exception as exc:
+        return False, _friendly_ai_error(exc)
+
+
+def analyze_image(db: Session, user_id: int, image_bytes: bytes, mime_type: str, hint: str, force_demo: bool, language: str = "en"):
     detected = None
-    used_demo = force_demo or not settings.gemini_api_key
+    fallback_reason = None
+    api_key, model = resolve_ai_credentials(db, user_id)
+    used_demo = force_demo or not api_key
+    if not force_demo and not api_key:
+        fallback_reason = "No Gemini API key is configured."
     if not used_demo:
         try:
             from google import genai
             from google.genai import types
-            client = genai.Client(api_key=settings.gemini_api_key)
+            client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=AI_REQUEST_TIMEOUT_MS))
             output_instruction = (
                 "Keep food_name as a concise canonical ENGLISH name for database matching, and write display_name and unit_label naturally in VIETNAMESE."
                 if language == "vi" else
@@ -76,11 +118,13 @@ def analyze_image(db: Session, image_bytes: bytes, mime_type: str, hint: str, fo
             prompt = f"""Identify every visible food and estimate portions. {output_instruction}
 Return JSON only as {{"items":[{{"food_name":str,"display_name":str,"suggested_grams":number,"unit_label":str,"confidence":number,"fallback_kcal_per_100g":number,"fallback_protein_100g":number,"fallback_carbs_100g":number,"fallback_fat_100g":number}}]}}.
 Portion hint: {hint or 'none'}"""
-            response = _generate_with_retry(client,
+            response = _generate_with_retry(client, model,
                 [types.Part.from_bytes(data=image_bytes, mime_type=mime_type), prompt],
                 types.GenerateContentConfig(response_mime_type="application/json"))
             detected = json.loads(response.text).get("items", [])
-        except Exception:
+        except Exception as exc:
+            fallback_reason = _friendly_ai_error(exc)
+            print(f"[NutriVision Gemini] {fallback_reason} Raw error: {type(exc).__name__}: {exc}", flush=True)
             used_demo = True
     if used_demo or not detected:
         detected = _demo_detection(hint)
@@ -114,23 +158,24 @@ Portion hint: {hint or 'none'}"""
             "per_100g": {"kcal": ref.kcal_per_100g, "protein": ref.protein_100g, "carbs": ref.carbs_100g, "fat": ref.fat_100g} if ref else fallback,
             "estimated_kcal": nutrition["kcal"], "protein_g": nutrition["protein"], "carbs_g": nutrition["carbs"], "fat_g": nutrition["fat"],
         })
-    return result, used_demo
+    return result, used_demo, fallback_reason
 
 
-def suggest_meal_plan(daily_target: float, start_date: date, force_demo: bool, language: str = "en"):
+def suggest_meal_plan(db: Session, user_id: int, daily_target: float, start_date: date, force_demo: bool, language: str = "en"):
     """Return seven balanced days; live Gemini gracefully falls back to deterministic planning."""
-    used_demo = force_demo or not settings.gemini_api_key
+    api_key, model = resolve_ai_credentials(db, user_id)
+    used_demo = force_demo or not api_key
     items = None
     if not used_demo:
         try:
             from google import genai
             from google.genai import types
-            client = genai.Client(api_key=settings.gemini_api_key)
+            client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=AI_REQUEST_TIMEOUT_MS))
             language_instruction = "Write every food_name naturally in VIETNAMESE." if language == "vi" else "Write every food_name in ENGLISH."
             prompt = f"""Create a balanced 7-day meal plan starting {start_date.isoformat()} for {daily_target:.0f} kcal/day. {language_instruction}
 Return JSON only as {{"items":[{{"day_offset":0,"meal_type":"breakfast|lunch|dinner|snack","food_name":str,"planned_grams":number,"planned_kcal":number,"protein_g":number,"carbs_g":number,"fat_g":number}}]}}.
 Use four meals daily and target allocations 25%, 35%, 30%, 10%. Prefer common Vietnamese and international foods."""
-            response = _generate_with_retry(client, prompt,
+            response = _generate_with_retry(client, model, prompt,
                 types.GenerateContentConfig(response_mime_type="application/json"))
             items = json.loads(response.text).get("items", [])
         except Exception:

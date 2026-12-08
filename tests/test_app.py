@@ -23,6 +23,48 @@ def image_bytes():
     stream = io.BytesIO(); Image.new("RGB", (32, 32), "green").save(stream, "PNG"); return stream.getvalue()
 
 
+def authenticate(client):
+    credentials = {"email": "tester@example.com", "password": "StrongPass123", "next_url": "/"}
+    response = client.post("/login", data=credentials, follow_redirects=False)
+    if response.status_code == 400:
+        response = client.post("/register", data={"name": "Test User", **credentials, "confirm_password": credentials["password"]}, follow_redirects=False)
+    assert response.status_code == 303
+
+
+def test_authentication_registration_login_and_logout():
+    with TestClient(app) as client:
+        assert client.get("/login").text.count('class="password-toggle"') == 1
+        assert client.get("/register").text.count('class="password-toggle"') == 2
+        assert client.get("/", follow_redirects=False).status_code == 303
+        assert client.get("/api/profile").status_code == 401
+        authenticate(client)
+        assert client.get("/").status_code == 200
+        assert 'id="ai-settings-dialog"' in client.get("/").text
+        cleared = client.delete("/api/profile/ai-settings")
+        assert cleared.status_code == 200 and cleared.json()["configured"] is False
+        fake_key = "test-only-api-key-1234567890"
+        saved_key = client.put("/api/profile/ai-settings", json={"api_key": fake_key, "model_name": "gemini-3.5-flash-lite"})
+        assert saved_key.status_code == 200 and saved_key.json()["masked_key"] == "••••7890"
+        assert fake_key.encode() not in TEST_DB.read_bytes()
+        assert client.delete("/api/profile/ai-settings").json()["configured"] is False
+        assert client.post("/logout", follow_redirects=False).headers["location"] == "/login"
+        assert client.get("/", follow_redirects=False).status_code == 303
+        assert client.post("/login", data={"email": "tester@example.com", "password": "wrong-password", "next_url": "/"}).status_code == 400
+
+
+def test_account_data_isolation():
+    payload = {"meal_date": "2026-12-06", "meal_type": "lunch", "items": [{"food_name": "Steamed White Rice", "portion_grams": 100}]}
+    with TestClient(app) as owner:
+        authenticate(owner)
+        meal_id = owner.post("/api/meals", json=payload).json()["id"]
+        with TestClient(app) as second:
+            registered = second.post("/register", data={"name": "Second User", "email": "second@example.com", "password": "SecondPass123", "confirm_password": "SecondPass123"}, follow_redirects=False)
+            assert registered.status_code == 303
+            assert second.get(f"/api/meals/{meal_id}").status_code == 404
+            assert second.get("/api/meals").json()["count"] == 0
+        owner.delete(f"/api/meals/{meal_id}")
+
+
 def test_tdee_math_and_boundaries():
     result = calculate_targets(21, "male", 172, 71, "moderate", "lose")
     assert result["bmr"] == 1685
@@ -32,6 +74,7 @@ def test_tdee_math_and_boundaries():
 
 def test_pages_and_meal_workflow():
     with TestClient(app) as client:
+        authenticate(client)
         for path in ["/", "/scan", "/planner", "/history", "/evaluation"]:
             assert client.get(path).status_code == 200
         shell = client.get("/").text
@@ -57,6 +100,7 @@ def test_pages_and_meal_workflow():
 
 def test_input_validation_and_evaluation():
     with TestClient(app) as client:
+        authenticate(client)
         assert client.post("/api/meals/analyze", files={"file": ("bad.txt", b"nope", "text/plain")}).status_code == 400
         invalid = {"meal_date": "2026-11-26", "meal_type": "lunch", "items": [{"food_name": "Rice", "portion_grams": -50}]}
         assert client.post("/api/meals", json=invalid).status_code == 422
@@ -70,6 +114,7 @@ def test_input_validation_and_evaluation():
 
 def test_portion_boundaries_exact_target_and_reference_catalog():
     with TestClient(app) as client:
+        authenticate(client)
         assert len(client.get("/api/meals/references").json()) >= 100
         one_gram = {"meal_date": "2026-11-20", "meal_type": "snack", "items": [{"food_name": "Steamed White Rice", "portion_grams": 1, "unit_label": "gram"}]}
         small = client.post("/api/meals", json=one_gram)
@@ -91,6 +136,7 @@ def test_portion_boundaries_exact_target_and_reference_catalog():
 
 def test_planner_suggest_copy_and_mark_eaten():
     with TestClient(app) as client:
+        authenticate(client)
         monday = date.today() - timedelta(days=date.today().weekday())
         suggested = client.post("/api/planner/suggest", json={"start_date": monday.isoformat()})
         assert suggested.status_code == 200 and len(suggested.json()["plans"]) == 28
@@ -104,6 +150,7 @@ def test_planner_suggest_copy_and_mark_eaten():
 
 def test_vietnamese_ai_planner_fallback():
     with TestClient(app) as client:
+        authenticate(client)
         monday = date.today() - timedelta(days=date.today().weekday())
         suggested = client.post("/api/planner/suggest", json={"start_date": monday.isoformat(), "language": "vi"})
         assert suggested.status_code == 200

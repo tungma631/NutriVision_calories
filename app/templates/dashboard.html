@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Dashboard · NutriVision AI{% endblock %}
-{% block head %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>{% endblock %}
+{% block head %}<script src="/static/vendor/chart.umd.min.js?v=4.4.7"></script>{% endblock %}
 {% block content %}
 <header class="page-header"><div><h1>Nutrition Overview</h1><p id="dashboard-date" data-date="{{ today.isoformat() }}">{{ today.strftime('%A, %b %d, %Y') }}</p></div><div class="header-actions"><a class="btn btn-primary" href="/scan"><i data-lucide="camera"></i><span>Scan New Meal</span></a></div></header>
 <div class="kpi-grid">

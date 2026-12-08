@@ -6,10 +6,10 @@
   <meta name="description" content="NutriVision AI food calorie estimation and meal planning">
   <title>{% block title %}NutriVision AI{% endblock %}</title>
   <link rel="icon" href="/static/img/favicon.png">
-  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="stylesheet" href="/static/css/style.css?v=20261207-1">
   {% block head %}{% endblock %}
 </head>
-<body data-page="{{ active_page }}" data-demo-mode="{{ 'true' if demo_mode else 'false' }}">
+<body data-page="{{ active_page }}" data-demo-mode="{{ 'true' if demo_mode else 'false' }}" data-ai-configured="{{ 'true' if ai_configured else 'false' }}">
 <div class="app-shell">
   <button class="mobile-menu" id="mobile-menu" aria-label="Open navigation"><i data-lucide="menu"></i></button>
   <aside class="sidebar" id="sidebar">
@@ -27,14 +27,18 @@
     </nav>
     <div class="sidebar-bottom">
       <div class="system-card">
-        <div class="status {{ 'offline' if demo_mode else '' }}" id="api-status"><i></i><span>{{ 'Demo fallback ready' if demo_mode else 'Gemini API: Connected' }}</span></div>
+        <div class="status {{ 'offline' if demo_mode or not ai_configured else '' }}" id="api-status"><i></i><span>{{ 'Demo fallback ready' if demo_mode else ('Gemini API: Configured' if ai_configured else 'Gemini API key required') }}</span></div>
         <span class="badge badge-amber demo-badge" id="demo-badge" {{ '' if demo_mode else 'hidden' }}>Demo Mode Active</span>
         <div class="demo-row"><span>Demo Mode</span><button aria-label="Toggle demo mode" id="demo-toggle" class="toggle {{ 'on' if demo_mode else '' }}" aria-pressed="{{ 'true' if demo_mode else 'false' }}"><i></i></button></div>
+        <button class="ai-settings-row" id="ai-settings-open" type="button"><span><i data-lucide="key-round"></i>AI Settings</span><small id="ai-key-state">{{ 'Configured' if ai_configured else 'Add key' }}</small></button>
         <label class="language-row" for="language-select"><span>Language</span><select id="language-select" aria-label="Interface language"><option value="en">English</option><option value="vi">Tiếng Việt</option></select></label>
       </div>
-      <a class="mini-profile" href="/evaluation" style="text-decoration:none;color:inherit">
-        <div class="avatar">NV</div><div><strong>Daily Target</strong><span id="sidebar-target">{{ '{:,.0f}'.format(profile.daily_kcal_target) }} kcal</span></div><i data-lucide="chevron-right"></i>
-      </a>
+      <div class="account-card">
+        <a class="mini-profile" href="/evaluation">
+          <div class="avatar">{{ profile.name[:2].upper() }}</div><div><strong>{{ profile.name }}</strong><span id="sidebar-target">{{ '{:,.0f}'.format(profile.daily_kcal_target) }} kcal · {{ current_user.email }}</span></div>
+        </a>
+        <form method="post" action="/logout"><button class="logout-button" type="submit"><i data-lucide="log-out"></i><span>Log out</span></button></form>
+      </div>
     </div>
   </aside>
   <main class="main"><div class="content">{% block content %}{% endblock %}</div></main>
@@ -48,9 +52,24 @@
     <div><button class="btn btn-outline" value="cancel">Cancel</button><button class="btn btn-danger" id="confirm-action"><i data-lucide="trash-2"></i><span>Delete Meal</span></button></div>
   </div>
 </dialog>
-<script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
-<script src="/static/js/app.js?v=20261204-2"></script>
-<script src="/static/js/i18n.js?v=20261204-2"></script>
+<dialog class="confirm-dialog" id="ai-settings-dialog">
+  <div class="modal ai-settings-modal">
+    <div class="eval-icon green"><i data-lucide="key-round"></i></div>
+    <h2>Gemini AI Settings</h2>
+    <p>Add your own Gemini API key. It is encrypted locally for this Windows user and never displayed again.</p>
+    <div class="modal-form">
+      <label>Gemini API Key
+        <span class="password-field"><input class="field-control" id="gemini-api-key" type="password" minlength="20" maxlength="200" autocomplete="off" placeholder="Paste your API key"><button class="password-toggle" id="gemini-key-toggle" type="button" aria-label="Show API key" title="Show API key"><i data-lucide="eye"></i></button></span>
+      </label>
+      <label>Model<input class="field-control" id="gemini-model" type="text" minlength="3" maxlength="80" value="gemini-3.5-flash-lite" autocomplete="off"></label>
+      <div class="key-summary" id="gemini-key-summary">No API key configured.</div>
+    </div>
+    <div class="ai-settings-actions"><button class="btn btn-danger" id="clear-ai-key" type="button">Remove Key</button><button class="btn btn-outline" id="test-ai-key" type="button">Test Connection</button><span></span><button class="btn btn-outline" id="close-ai-settings" type="button">Cancel</button><button class="btn btn-primary" id="save-ai-settings" type="button">Save API Key</button></div>
+  </div>
+</dialog>
+<script src="/static/vendor/lucide.min.js?v=0.468.0"></script>
+<script src="/static/js/app.js?v=20261207-2"></script>
+<script src="/static/js/i18n.js?v=20261207-1"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

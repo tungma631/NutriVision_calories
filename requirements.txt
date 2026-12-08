@@ -9,3 +9,5 @@ python-dotenv==1.0.1
 google-genai==1.0.0
 pytest==8.3.4
 httpx==0.28.1
+itsdangerous==2.2.0
+cryptography==51.0.1

@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..auth import CurrentUser
 from ..database import get_db
 from ..models import ReferenceCase
 from ..services.evaluation_service import run_benchmark
@@ -20,10 +21,10 @@ def result(db):
 
 
 @router.get("")
-def get_results(db: Session = Depends(get_db)):
+def get_results(user: CurrentUser, db: Session = Depends(get_db)):
     return result(db)
 
 
 @router.post("/run")
-def run(db: Session = Depends(get_db)):
+def run(user: CurrentUser, db: Session = Depends(get_db)):
     run_benchmark(db); return result(db)

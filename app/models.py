@@ -6,9 +6,27 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .database import Base
 
 
+class User(Base):
+    __tablename__ = "users"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    email: Mapped[str] = mapped_column(String(254), unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+
+class UserAISetting(Base):
+    __tablename__ = "user_ai_settings"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True, index=True)
+    encrypted_api_key: Mapped[str] = mapped_column(Text, default="")
+    model_name: Mapped[str] = mapped_column(String(80), default="gemini-3.5-flash-lite")
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
 class UserProfile(Base):
     __tablename__ = "user_profile"
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True, index=True, nullable=True)
     name: Mapped[str] = mapped_column(String(80), default="NutriVision User")
     age: Mapped[int] = mapped_column(Integer, default=21)
     gender: Mapped[str] = mapped_column(String(10), default="male")
@@ -42,6 +60,7 @@ class NutritionReference(Base):
 class Meal(Base):
     __tablename__ = "meals"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=True)
     meal_date: Mapped[date] = mapped_column(Date, index=True)
     meal_type: Mapped[str] = mapped_column(String(20), index=True)
     image_path: Mapped[str | None] = mapped_column(String(255), nullable=True)
@@ -74,6 +93,7 @@ class MealItem(Base):
 class MealPlan(Base):
     __tablename__ = "meal_plans"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=True)
     plan_date: Mapped[date] = mapped_column(Date, index=True)
     meal_type: Mapped[str] = mapped_column(String(20))
     food_name: Mapped[str] = mapped_column(String(120))
@@ -89,7 +109,8 @@ class MealPlan(Base):
 class WeightLog(Base):
     __tablename__ = "weight_logs"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    log_date: Mapped[date] = mapped_column(Date, unique=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=True)
+    log_date: Mapped[date] = mapped_column(Date)
     weight_kg: Mapped[float] = mapped_column(Float)
 
 

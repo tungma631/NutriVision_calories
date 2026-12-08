@@ -7,4 +7,11 @@ data/*.db
 app/static/uploads/*
 !app/static/uploads/.gitkeep
 docs/
+project_documents/
 ~$*.docx
+build/
+dist/
+*.spec
+NutriVision_Data/
+electron/node_modules/
+dist-electron/

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Sign in to NutriVision AI">
+  <title>{{ 'Create account' if mode == 'register' else 'Sign in' }} · NutriVision AI</title>
+  <link rel="icon" href="/static/img/favicon.png">
+  <link rel="stylesheet" href="/static/css/style.css?v=20261207-1">
+</head>
+<body class="auth-body">
+  <main class="auth-shell">
+    <section class="auth-intro">
+      <a class="brand auth-brand" href="/login">
+        <div class="brandmark"><i data-lucide="leaf"></i><span class="lens"></span></div>
+        <span>NutriVision <b>AI</b></span>
+      </a>
+      <div>
+        <span class="auth-kicker">Personal nutrition workspace</span>
+        <h1>Build healthier habits from every meal.</h1>
+        <p>Scan food, understand calories, plan ahead, and keep your nutrition history private in one place.</p>
+      </div>
+      <div class="auth-features">
+        <span><i data-lucide="scan-line"></i> AI meal estimation</span>
+        <span><i data-lucide="calendar-check"></i> Personal meal planning</span>
+        <span><i data-lucide="shield-check"></i> Account-protected records</span>
+      </div>
+    </section>
+    <section class="auth-panel">
+      <label class="auth-language"><span>Language</span><select id="auth-language"><option value="en">English</option><option value="vi">Tiếng Việt</option></select></label>
+      <div class="auth-form-wrap">
+        <h2>{{ 'Create your account' if mode == 'register' else 'Welcome back' }}</h2>
+        <p>{{ 'Start your personal nutrition journey.' if mode == 'register' else 'Sign in to continue to your dashboard.' }}</p>
+        {% if error %}<div class="auth-error" role="alert"><i data-lucide="circle-alert"></i><span>{{ error }}</span></div>{% endif %}
+        <form method="post" action="/{{ mode }}" class="auth-form">
+          {% if mode == 'register' %}
+          <label>Full name<input name="name" type="text" minlength="2" maxlength="80" autocomplete="name" required placeholder="Your name"></label>
+          {% endif %}
+          <label>Email address<input name="email" type="email" maxlength="254" autocomplete="email" value="{{ email }}" required placeholder="you@example.com"></label>
+          <label>Password
+            <span class="password-field">
+              <input name="password" type="password" minlength="8" autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}" required placeholder="At least 8 characters">
+              <button class="password-toggle" type="button" aria-label="Show password" title="Show password" aria-pressed="false"><i data-lucide="eye"></i></button>
+            </span>
+          </label>
+          {% if mode == 'register' %}
+          <label>Confirm password
+            <span class="password-field">
+              <input name="confirm_password" type="password" minlength="8" autocomplete="new-password" required placeholder="Enter password again">
+              <button class="password-toggle" type="button" aria-label="Show password" title="Show password" aria-pressed="false"><i data-lucide="eye"></i></button>
+            </span>
+          </label>
+          {% else %}<input type="hidden" name="next_url" value="{{ next_url }}">{% endif %}
+          <button class="btn btn-primary auth-submit" type="submit"><span>{{ 'Create account' if mode == 'register' else 'Sign in' }}</span></button>
+        </form>
+        <p class="auth-switch">
+          {% if mode == 'register' %}Already have an account? <a href="/login">Sign in</a>{% else %}New to NutriVision? <a href="/register">Create an account</a>{% endif %}
+        </p>
+      </div>
+    </section>
+  </main>
+  <script src="/static/vendor/lucide.min.js?v=0.468.0"></script>
+  <script>
+    if(window.lucide) lucide.createIcons();
+    const authVi={
+      'Language':'Ngôn ngữ','Create account':'Tạo tài khoản','Sign in':'Đăng nhập','Personal nutrition workspace':'Không gian dinh dưỡng cá nhân',
+      'Build healthier habits from every meal.':'Xây dựng thói quen lành mạnh từ mỗi bữa ăn.','Scan food, understand calories, plan ahead, and keep your nutrition history private in one place.':'Quét món ăn, hiểu lượng calo, lên kế hoạch và bảo mật lịch sử dinh dưỡng tại một nơi.',
+      'AI meal estimation':'Ước tính bữa ăn bằng AI','Personal meal planning':'Lập kế hoạch bữa ăn cá nhân','Account-protected records':'Dữ liệu được tài khoản bảo vệ',
+      'Create your account':'Tạo tài khoản của bạn','Welcome back':'Chào mừng bạn trở lại','Start your personal nutrition journey.':'Bắt đầu hành trình dinh dưỡng cá nhân.','Sign in to continue to your dashboard.':'Đăng nhập để tiếp tục đến trang tổng quan.',
+      'Full name':'Họ và tên','Email address':'Địa chỉ email','Password':'Mật khẩu','Confirm password':'Xác nhận mật khẩu','Already have an account?':'Đã có tài khoản?','New to NutriVision?':'Chưa có tài khoản NutriVision?','Show password':'Hiện mật khẩu','Hide password':'Ẩn mật khẩu',
+      'Invalid email or password.':'Email hoặc mật khẩu không đúng.','Name must contain 2 to 80 characters.':'Tên phải có từ 2 đến 80 ký tự.','Enter a valid email address.':'Hãy nhập địa chỉ email hợp lệ.','Password must contain at least 8 characters.':'Mật khẩu phải có ít nhất 8 ký tự.','Passwords do not match.':'Mật khẩu xác nhận không khớp.','An account with this email already exists.':'Đã tồn tại tài khoản với email này.'
+    };
+    const authPlaceholders={'Your name':'Tên của bạn','At least 8 characters':'Ít nhất 8 ký tự','Enter password again':'Nhập lại mật khẩu'};
+    const authSelect=document.querySelector('#auth-language');
+    function authTranslate(lang){
+      document.documentElement.lang=lang; authSelect.value=lang;
+      document.querySelectorAll('body *').forEach(el=>{for(const node of el.childNodes){if(node.nodeType===3&&node.nodeValue.trim()){const raw=node.nodeValue.trim();if(!node._en)node._en=raw;const next=lang==='vi'&&authVi[node._en]?authVi[node._en]:node._en;node.nodeValue=node.nodeValue.replace(raw,next)}}if(el.placeholder){if(!el.dataset.enPlaceholder)el.dataset.enPlaceholder=el.placeholder;el.placeholder=lang==='vi'?(authPlaceholders[el.dataset.enPlaceholder]||el.dataset.enPlaceholder):el.dataset.enPlaceholder}if(el.matches('.password-toggle')){const key=el.getAttribute('aria-pressed')==='true'?'Hide password':'Show password';const value=lang==='vi'?authVi[key]:key;el.setAttribute('aria-label',value);el.title=value}});
+      localStorage.setItem('nutrivision-language',lang);
+    }
+    authSelect.addEventListener('change',e=>authTranslate(e.target.value));
+    document.querySelectorAll('.password-toggle').forEach(button=>button.addEventListener('click',()=>{
+      const input=button.closest('.password-field').querySelector('input');
+      const visible=input.type==='text';
+      input.type=visible?'password':'text';
+      button.setAttribute('aria-pressed',String(!visible));
+      button.innerHTML=`<i data-lucide="${visible?'eye':'eye-off'}"></i>`;
+      if(window.lucide) lucide.createIcons();
+      authTranslate(authSelect.value);
+    }));
+    authTranslate(localStorage.getItem('nutrivision-language')==='vi'?'vi':'en');
+  </script>
+</body>
+</html>
